@@ -405,11 +405,120 @@ def fetch_nysenate_api(source: dict) -> list[Section]:
     return sections
 
 
+# A period often follows the section number ("§ 27-2017.3. Violation"), and a
+# line break sometimes leaves a space after the hyphen ("§ 27- 2017.4").
+STATUTE_HEAD = re.compile(r"(?m)^\s*§\s+(27-\s*\d+(?:\.\d+)?)\.?\s+(.+?)\s*$")
+
+
+def fetch_pdf_statute_sections(source: dict) -> list[Section]:
+    """Keep named sections of a codified PDF, split on '§ 27-…' headings.
+
+    `fetch.keep` is a list of section numbers. `end_after`, if set, cuts a
+    long section after the paragraph containing that phrase, so a penalty
+    schedule does not bury the rule the agent needs.
+    """
+    url = source["url"]
+    pages = pdf_pages(fetch(url))
+    combined = "\n".join(f"\n[PDF page {n}]\n{text}" for n, text in enumerate(pages, start=1))
+    matches = list(STATUTE_HEAD.finditer(combined))
+    if not matches:
+        raise RuntimeError(f"no § 27- headings in {url}")
+    keep = {item["id"]: item for item in source["fetch"]["keep"]}
+    found: dict[str, Section] = {}
+    for n, match in enumerate(matches):
+        sid = re.sub(r"\s+", "", match.group(1))
+        spec = keep.get(sid)
+        if spec is None:
+            continue
+        end = matches[n + 1].start() if n + 1 < len(matches) else len(combined)
+        body = combined[match.start():end]
+        if marker := spec.get("end_after"):
+            at = body.lower().find(marker.lower())
+            if at < 0:
+                raise RuntimeError(f"section {sid} has no {marker!r}")
+            paragraph_end = re.search(r"\n\s*\n", body[at + len(marker):])
+            cut = at + len(marker) + (paragraph_end.end() if paragraph_end else 600)
+            body = body[:cut]
+        pages_in = re.findall(r"\[PDF page (\d+)\]", combined[: match.end()])
+        page = int(pages_in[-1]) if pages_in else 1
+        title = f"§ {sid} {match.group(2).strip().rstrip('.')}"
+        found[sid] = Section(f"section-{sid}", title, f"{url}#page={page}", clean_text(body))
+    missing = sorted(set(keep) - set(found))
+    if missing:
+        raise RuntimeError(f"sections not found in {url}: {', '.join(missing)}")
+    return [found[item["id"]] for item in source["fetch"]["keep"]]
+
+
+def fetch_pdf_page_ranges(source: dict) -> list[Section]:
+    """One section per inclusive 1-based page range, for a long handbook."""
+    url = source["url"]
+    ua = PLAIN_UA if source["fetch"].get("user_agent") == "plain" else BROWSER_UA
+    reader = PdfReader(io.BytesIO(fetch(url, ua)))
+    sections = []
+    for spec in source["fetch"]["ranges"]:
+        start, end = spec["pages"]
+        parts = []
+        for number in range(start, end + 1):
+            if number < 1 or number > len(reader.pages):
+                raise RuntimeError(f"page {number} is outside {url} ({len(reader.pages)} pages)")
+            text = reader.pages[number - 1].extract_text() or ""
+            parts.append(f"[PDF page {number}]\n{clean_text(re.sub(r'\\$\\s+(?=\\d)', '$', text))}")
+        body = clean_text("\n\n".join(parts))
+        if not body:
+            raise RuntimeError(f"no text on pages {start}-{end} of {url}")
+        sections.append(Section(spec["section_id"], spec["title"], f"{url}#page={start}", body))
+    return sections
+
+
+def fetch_nysenate_pdf(source: dict) -> list[Section]:
+    """One Multiple Dwelling Law (or other) section, from the Senate's law PDF.
+
+    The HTML pages sit behind a browser check from this network. The Senate's
+    own PDF for the section does not, and the citation URL is the public law page.
+    """
+    law = source["fetch"]["law"]
+    sections = []
+    for spec in source["fetch"]["sections"]:
+        loc = str(spec["id"])
+        data = fetch(f"https://legislation.nysenate.gov/pdf/laws/{law}{loc}")
+        text = clean_text("\n\n".join(pdf_pages(data)))
+        if not re.search(rf"§\s*{re.escape(loc)}\b", text):
+            raise RuntimeError(f"{law} § {loc} PDF did not contain the section")
+        sections.append(
+            Section(
+                slugify(f"section-{loc}"),
+                f"§ {loc} {spec['title']}".strip(),
+                f"https://www.nysenate.gov/legislation/laws/{law}/{loc}",
+                text,
+            )
+        )
+    return sections
+
+
+def fetch_html_page(source: dict) -> list[Section]:
+    """A single HTML page, split at h2 and h3, from its main content."""
+    html = fetch(source["url"]).decode("utf-8", "replace")
+    soup = BeautifulSoup(html, "html.parser")
+    root = soup.select_one("#main") or soup.find("main") or soup.find("article") or soup.body
+    if root is None:
+        raise RuntimeError(f"no content in {source['url']}")
+    for junk in root.select("script, style, nav, header, footer, .sr-only"):
+        junk.decompose()
+    sections = html_sections(str(root), source["url"], source["title"], slugify(source["title"]), ("h2", "h3"))
+    if not sections:
+        raise RuntimeError(f"no sections parsed from {source['url']}")
+    return sections
+
+
 FETCHERS = {
     "wordpress": fetch_wordpress,
     "nyc_content_api": fetch_nyc_content_api,
     "pdf": fetch_pdf_hstpa,
     "pdf_pages": fetch_pdf_pages,
+    "pdf_statute_sections": fetch_pdf_statute_sections,
+    "pdf_page_ranges": fetch_pdf_page_ranges,
+    "nysenate_pdf": fetch_nysenate_pdf,
+    "html_page": fetch_html_page,
     "dhcr": fetch_dhcr,
     "nysenate_api": fetch_nysenate_api,
 }

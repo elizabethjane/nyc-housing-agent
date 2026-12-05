@@ -31,7 +31,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # The approved dimensions (scenarios/README.md).
 DIMENSIONS = {
     "topic": {"rent_increase", "lease_renewal", "eviction", "security_deposit", "fees",
-              "lottery_search", "lottery_apply", "lottery_assets", "none"},
+              "lottery_search", "lottery_apply", "lottery_assets", "habitability",
+              "lottery_household", "none"},
     "style": {"precise_formal", "casual", "vague", "typo_heavy", "rambling_irrelevant",
               "terse", "frustrated"},
     "scope": {"supported", "nyc_housing_unsupported", "unrelated"},

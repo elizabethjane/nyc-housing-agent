@@ -1,5 +1,7 @@
 """Offline tests of the agent's tools, rules, guards, and limits. No model calls."""
 
+import json
+import re
 from datetime import date
 
 import pytest
@@ -102,6 +104,69 @@ def test_good_cause_standard_and_luxury_limits():
 
 
 # --- Sources ---------------------------------------------------------------------
+
+
+def _figure(result, figure_id):
+    return next(figure for figure in result["figures"] if figure["id"] == figure_id)
+
+
+def test_hot_water_rules_come_from_the_code_and_name_the_hpd_difference():
+    result = tools.lookup_housing_rules("hot_water")
+    json.dumps(result)  # dates from facts.yaml must already be strings
+    assert result["ok"]
+    code_hours = _figure(result, "code_hours")
+    hpd_hours = _figure(result, "hpd_hours")
+    assert code_hours["governs_in_nyc"] and code_hours["source_id"] == "nyc-hmc"
+    assert code_hours["value"] == result["code_hours"]
+    assert not hpd_hours["governs_in_nyc"] and hpd_hours["source_id"] == "hpd-heat-hot-water"
+    discrepancy = result["discrepancies"][0]
+    assert discrepancy["governing_figure"] == "code_hours" and discrepancy["other_figure"] == "hpd_hours"
+    assert _figure(result, "code_temperature")["value"] == 120
+    assert _figure(result, "mixing_valve_floor")["value"] == 110
+    assert any("HousingMaintenanceCode.pdf" in c["url"] for c in result["citations"])
+    assert "not legal advice" in result["not_legal_advice"]["line"]
+
+
+def test_heat_rules_label_the_city_rule_and_the_state_floor():
+    result = tools.lookup_housing_rules("heat")
+    city = _figure(result, "nyc_night_temperature")
+    state = _figure(result, "mdl_night_floor")
+    assert city["governs_in_nyc"] and city["value"] == 62 and city["source_id"] == "nyc-hmc"
+    assert not state["governs_in_nyc"] and state["value"] == 55 and state["source_id"] == "nys-mdw"
+    discrepancy = result["discrepancies"][0]
+    assert discrepancy["governing_figure"] == "nyc_night_temperature"
+    assert discrepancy["other_figure"] == "mdl_night_floor"
+
+
+def test_system_prompt_states_no_degree_or_hour_figures():
+    """Legal figures stay in facts.yaml. A temperature or hour written into the prompt would not be checked."""
+    from agent.agent import SYSTEM_PROMPT_TEMPLATE
+
+    prompt = SYSTEM_PROMPT_TEMPLATE
+    assert "°" not in prompt
+    assert not re.search(r"\d+\s*F\b", prompt)
+    assert not re.search(r"\b(a\.m\.|p\.m\.)\b", prompt, re.I)
+    assert not re.search(r"\d+\s*-?\s*hours?\b", prompt, re.I)
+    assert "50%" not in prompt
+
+
+def test_household_rules_require_a_documented_separation():
+    result = tools.lookup_housing_rules("household")
+    proofs = " ".join(result["separation_proofs"]).lower()
+    assert "separation agreement" in proofs
+    assert "judgment of separation" in proofs
+    assert "affidavit of service" in proofs
+    assert "six months" in proofs
+    assert result["ask_before_deciding"]
+    assert {rule["id"] for rule in result["do_not_apply"]} == {"percent_of_time_custody", "lead_residency_hours"}
+    assert tools.lookup_housing_rules("not_a_topic")["error"] == "invalid_argument"
+
+
+def test_source_search_finds_hot_water_and_household_rules():
+    hot = tools.search_sources("landlord must supply hot water 120 degrees")["results"]
+    assert any(h["source_id"] == "nyc-hmc" and "2031" in h["section_id"] for h in hot)
+    home = tools.search_sources("separated spouse proof of legal separation housing lottery household")["results"]
+    assert any(h["source_id"] == "hpd-marketing-handbook" for h in home)
 
 
 def test_source_search_finds_the_deposit_cap():

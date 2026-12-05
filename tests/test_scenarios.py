@@ -19,6 +19,19 @@ def test_pilot_validates(pilot):
     assert validate.validate(list(pilot.values())) == []
 
 
+def test_habitability_and_household_scenarios_validate():
+    path = PILOT.with_name("obligations_household.jsonl")
+    rows = validate.load_jsonl(path)
+    assert validate.validate(rows) == []
+    topics = {row["tuple"]["topic"] for row in rows}
+    assert topics == {"habitability", "lottery_household"}
+    openings = [row["opening_message"] for row in rows]
+    assert any(message.startswith("Legally, what are a landlord's responsibilities") for message in openings)
+    assert any("separated from their partner" in message for message in openings)
+    assert any(row["tuple"]["information_given"] == "missing" and row["expected"]["checks"][0]["check"]
+               == "turn_asks_before_answering" for row in rows)
+
+
 def test_full_set_is_current_and_valid():
     from scenarios import build_full, critic
     rows = build_full.build()

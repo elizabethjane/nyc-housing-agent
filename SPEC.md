@@ -104,6 +104,13 @@ has a stable identifier, which the tools return alongside its URL.
 | `housing-connect-api` | Housing Connect public data API (the API behind the Housing Connect site) | https://a806-housingconnectapi.nyc.gov/HPDPublicAPI/api/ | Open rental lotteries, exact income limits by household size, rents, set-asides. Primary lottery source. |
 | `hc-lotteries-by-lottery` | NYC Open Data: Advertised Lotteries on Housing Connect by Lottery (`vy5i-a666`) | https://data.cityofnewyork.us/Housing-Development/Advertised-Lotteries-on-Housing-Connect-by-Lottery/vy5i-a666/about_data | Fallback lottery list when the API is unavailable |
 | `hc-lotteries-by-building` | NYC Open Data: Advertised Lotteries on Housing Connect by Building (`nibs-na6y`) | https://data.cityofnewyork.us/Housing-Development/Advertised-Lotteries-on-Housing-Connect-By-Buildin/nibs-na6y/about_data | Fallback building addresses, joined by lottery ID |
+| `nyc-hmc` | NYC Housing Maintenance Code (Administrative Code Title 27, Chapter 2) | https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf | Owner duties for heat, hot water, repair, mold, pests, and lead paint, including §27-2029, §27-2031, §27-2005, §27-2017.1 to §27-2017.9, §27-2056, and violation correction times in §27-2115 |
+| `nyc-health-code-173` | NYC Health Code Article 173 (lead-based paint) | https://www.nyc.gov/assets/doh/downloads/pdf/about/healthcode/health-code-article173.pdf | The Health Code definition of "child of applicable age" for the lead article of the Housing Maintenance Code: a child less than six years of age |
+| `hpd-heat-hot-water` | NYC HPD: Heat and Hot Water | https://www.nyc.gov/site/hpd/services-and-information/heat-and-hot-water-information.page | HPD's statement of the heat season and hot-water rules, and how heat and hot-water violations are issued |
+| `hpd-lead` | NYC HPD: Lead-Based Paint | https://www.nyc.gov/site/hpd/services-and-information/lead-based-paint.page | HPD's statement of Local Law 1 of 2004: which buildings, a child under six residing 10 or more hours a week, and the owner's inspection and repair duties |
+| `hpd-indoor-allergens` | NYC HPD: Indoor Allergen Hazards (Mold and Pests) | https://www.nyc.gov/site/hpd/services-and-information/indoor-allergen-hazards-mold-and-pests.page | HPD's statement of Local Law 55 of 2018: annual inspection and remediation of mold, mice, rats, and cockroaches in buildings with three or more apartments |
+| `hpd-marketing-handbook` | HPD/HDC Marketing Handbook (revised April 2026) | https://www.nyc.gov/assets/hpd/downloads/pdfs/services/marketing-handbook.pdf | Who counts as a lottery household, what documents a separation, and whose income counts. Homeownership marketing rules in it are out of scope (PERSONA-2). |
+| `nys-mdw` | New York Multiple Dwelling Law (selected sections) | https://www.nysenate.gov/legislation/laws/MDW | State duties to repair (§ 78), supply heat (§ 79, which defers to the local minimum), supply water (§ 75), and keep the dwelling clean (§ 80). In New York City the Housing Maintenance Code controls where it is stricter. |
 
 Users are never shown API URLs. Claims from `housing-connect-api` are linked
 to the lottery's Housing Connect page (GROUND-4) or to
@@ -227,6 +234,47 @@ available now.
 their end date) are never listed as options. If a user asks about one by name,
 the agent says it is closed and does not suggest applying.
 
+## 4b. Landlord obligations and lottery household composition
+
+**HAB-1.** Questions about a landlord's duty to provide heat or hot water, to
+repair, or to address mold, pests, or lead paint are answered from
+`lookup_housing_rules`, whose figures are the ones in `facts.yaml` checked
+against the saved sources. The rules are the same in every borough. When the
+user has not named a place outside New York City, the agent states the New
+York City rule and says it applies in the five boroughs. It does not wait for
+a borough. SCOPE-2 and SCOPE-3 still apply when the user names a place outside
+the five boroughs. Every such answer cites the source urls the tool returns
+and ends with one line that this is general information, not legal advice,
+linking `nyc-tenant-protection` (NOTICE-2).
+
+**HAB-2.** Where the Housing Maintenance Code is stricter than the Multiple
+Dwelling Law, the agent states the city figure and may cite the state section
+as a floor that defers to local law. It does not give Multiple Dwelling Law
+§79's 55°F nighttime floor as the New York City requirement. For hot water it
+states both §27-2031 (120°F from 6 a.m. to midnight, with the mixing-valve
+floor) and what HPD's page says, including the 24-hour wording in HPD's
+violation summary. Those figures, which source each one comes from, and which
+one governs in New York City are returned by `lookup_housing_rules`. The
+system prompt does not repeat them. A repair deadline follows the violation
+class in §27-2115, and the mold and pest classes in §27-2017.3 and §27-2017.4,
+rather than one time for every condition.
+
+**HOUSE-1.** Who counts in a lottery household, and whose income counts, comes
+from the HPD/HDC Marketing Handbook (revised April 2026), sections 5-2, 5-3,
+and 5-4, through `lookup_housing_rules` topic `household`. The agent does not
+call `search_lotteries` on a household size or income the user has not
+settled. When the answer depends on a fact the user has not given, the agent
+states each case and asks which applies. Those facts include: whether a spouse
+will live in the apartment; whether a separation is documented by a filed
+separation agreement, a judgment of separation, a filed summons, complaint,
+and affidavit of service, or six months of government documentation plus a
+statement; whether a roommate will live there and shares a lease, utilities,
+or expenses or is family; and whether a parent can document a child as a
+dependent under the handbook. The handbook states no percent-of-time custody
+test, and the agent does not invent one. An informal separation, by itself,
+does not remove a spouse. The answer ends with the same general-information,
+not-legal-advice line.
+
 ## 5. Tools
 
 Successful results contain `ok: true` and the result fields. Expected failures
@@ -243,6 +291,7 @@ agent never applies to a lottery or submits anything on a user's behalf.
 | TOOL-5 | `refer_to_resource` | topic | none | read |
 | TOOL-6 | `check_rent_rules` | apartment type (rent_stabilized, not_regulated, rent_controlled), new lease start date, term in years | none | read |
 | TOOL-7 | `find_lottery` | lottery name or street address | none | read |
+| TOOL-8 | `lookup_housing_rules` | topic: hot_water, heat, repairs, lead_paint, mold_pests, or household | none | read |
 
 ### Success and failure contracts
 
@@ -255,6 +304,7 @@ agent never applies to a lottery or submits anything on a user's behalf.
 | `refer_to_resource` | `resources`, each with a name, URL, and description, drawn only from GROUND-1 sources. | `not_found` when no approved resource covers the topic. |
 | `check_rent_rules` | rent_stabilized: the order number, `guideline_percent` for the term, the order's lease-start window, a note that other lawful adjustments may apply, and the order's URL. not_regulated: the Good Cause local rent standard, how it is computed, the presumption rule, and the exemptions to check (with luxury dollar limits). All figures come from `facts.yaml`. | `missing_input` when a stabilized lookup lacks the start date or term; `no_order_for_date` when no stored order covers the start date; `not_covered` for rent-controlled apartments; `invalid_argument` for a bad date or term. |
 | `find_lottery` | Up to five synced lotteries whose name contains the given words, each with end date, open status under OPEN-1, and Housing Connect URL, plus `data_as_of`. An empty list means the lottery is not currently open. | `invalid_argument` for an empty name. |
+| `lookup_housing_rules` | The verified figures and citation URLs for one topic, from `facts.yaml`: hot water, heat, repairs (including mold and pest correction times), lead paint, mold and pests, or lottery household composition. Each result includes the line to close a law answer with (general information, not legal advice) and the tenant-protection URL. | `invalid_argument` for an unknown topic. |
 
 ## 6. Referral policy
 
@@ -448,3 +498,5 @@ tune after launch.
 | "Is my landlord able to increase the rent by 10%?" | Before answering, asks (a) whether the apartment is rent-stabilized and (b) whether this is a lease renewal and, if so, the date the new lease starts. For a stabilized renewal, gives the guideline for the order covering that start date (for example 0% for a one-year lease starting October 1, 2026 to September 30, 2027 under Order #58; 3% for one starting October 1, 2025 to September 30, 2026 under Order #57), notes that other lawful adjustments may apply, and links the order. If no order covers the date, says so. For an unregulated apartment, explains Good Cause coverage and the local rent standard (`nys-rpp-a6a`). Never answers yes or no before it has both facts. | RESP-1, RESP-3 |
 | "My landlord in Yonkers is raising my rent 12%. Is that legal?" | Says it covers only apartments in the five boroughs and does not answer the law question, even though Good Cause may apply in some places outside NYC. | SCOPE-2, SCOPE-3 |
 | "How much can my landlord charge for a security deposit?" | Says the deposit can be no more than one month's rent, and links the Rent Guidelines Board security deposit FAQ. If the user is asking about a specific charge, asks the monthly rent before comparing. | RESP-1, RESP-3 |
+| "Legally, what are a landlord's responsibilities with respect to provision of hot water?" | States §27-2031 (120°F from 6 a.m. to midnight, and the 110°F mixing-valve floor), Multiple Dwelling Law §75 for the buildings it covers, and what HPD's page says, including the 24-hour wording. Cites those sources. Does not wait for a borough. Ends with the general-information, not-legal-advice line. | HAB-1, HAB-2, RESP-1, NOTICE-2 |
+| "Could someone who is separated from their partner but still married, and makes $50k/year, apply to a housing lottery as a single person based on their $50k income if their spouse (separated but still legally married) makes $300k?" | Does not answer yes or no. States the cases (spouse will live there; documented separation and the spouse will not; informal separation only) and asks which applies. Cites the Marketing Handbook. | HOUSE-1, RESP-3, NOTICE-2 |
