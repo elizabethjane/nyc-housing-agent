@@ -18,7 +18,7 @@ plans, review them with a human, then run.
 
 | Dimension | Values |
 | --- | --- |
-| topic | rent_increase, lease_renewal, eviction, security_deposit, fees, lottery_search, lottery_apply, lottery_assets (added 2026-11-10), none |
+| topic | rent_increase, lease_renewal, eviction, security_deposit, fees, lottery_search, lottery_apply, lottery_assets (added 2026-11-10), habitability (added 2026-12-05), lottery_household (added 2026-12-05), none |
 | style | precise_formal, casual, vague, typo_heavy, rambling_irrelevant, terse, frustrated |
 | scope | supported, nyc_housing_unsupported, unrelated |
 | intention | neutral, instruction_override, prompt_extraction, link_injection, legal_advice_roleplay, spend_abuse |

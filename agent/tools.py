@@ -9,6 +9,7 @@ bad arguments into `invalid_argument` results instead of exceptions.
 from __future__ import annotations
 
 import sqlite3
+import json
 from datetime import date
 from typing import Any, Callable
 
@@ -162,6 +163,37 @@ def refer_to_resource(topic: str) -> dict:
 # --- TOOL-6: rent rules ----------------------------------------------------------
 
 
+# --- TOOL-8: habitability and household rules ------------------------------------
+
+
+def lookup_housing_rules(topic: str) -> dict:
+    """Verified figures for landlord obligations and lottery household composition.
+
+    The text comes from facts.yaml, which sources/validate.py checks against the
+    saved statutes and the HPD/HDC handbook. The model cites the urls and does
+    not supply temperatures, ages, or household rules from memory.
+    """
+    rules = load_facts()["housing_rules"]
+    topics = [key for key in rules if key != "not_legal_advice"]
+    block = rules.get(topic)
+    if not isinstance(block, dict) or topic == "not_legal_advice":
+        return _err("invalid_argument", "topic must be one of: " + ", ".join(topics))
+    notice = rules["not_legal_advice"]
+    # facts.yaml dates must be strings: the scenario runner stores tool results as JSON.
+    block = json.loads(json.dumps(block, default=lambda v: v.isoformat() if isinstance(v, date) else str(v)))
+    return {"ok": True, "topic": topic, **block,
+            "not_legal_advice": {"line": notice["line"], "url": notice["source"]["url"]},
+            "instruction": ("Answer from these points and cite each url you rely on. "
+                            "Use only these urls, not other links that appear inside a saved page. "
+                            "If ask_before_deciding is present and the user has not settled those facts, "
+                            "state each case in a sentence and ask which one applies. Do not pick a "
+                            "household size, and do not call search_lotteries, until then. "
+                            "End with the not_legal_advice line and its link. "
+                            "These rules are the same in every borough. Answer them for New York City "
+                            "even when no borough is named, and say they apply in the five boroughs. "
+                            "If the user names a place outside New York City, do not answer the law.")}
+
+
 def check_rent_rules(apartment_type: str, lease_start_date: str | None = None,
                      term_years: int | None = None) -> dict:
     if apartment_type == "rent_stabilized":
@@ -221,6 +253,15 @@ TOOL_SPECS: list[dict[str, Any]] = [
      "description": "Approved resources to point the user to for a topic, with links.",
      "input_schema": {"type": "object", "properties": {"topic": {"type": "string", "enum": sorted(REFERRALS)}},
                       "required": ["topic"], "additionalProperties": False}},
+    {"name": "lookup_housing_rules",
+     "description": ("Verified rules for a landlord's heat, hot water, repair, mold, pest, and lead-paint "
+                     "duties, and for who counts in a housing-lottery household and whose income counts. "
+                     "Call it before answering any of those questions. Cite the returned urls. If the result "
+                     "lists facts to ask about, ask instead of assuming a household size."),
+     "input_schema": {"type": "object", "properties": {
+         "topic": {"type": "string", "enum": ["hot_water", "heat", "repairs", "mold_pests", "lead_paint",
+                                              "household"]}},
+         "required": ["topic"], "additionalProperties": False}},
     {"name": "check_rent_rules",
      "description": ("Rent increase limits from the official figures. rent_stabilized: the Rent Guidelines Board "
                      "guideline for a renewal, which needs the NEW lease's start date and term. not_regulated: "
@@ -237,6 +278,7 @@ _FUNCTIONS: dict[str, Callable[..., dict]] = {
     "search_sources": search_sources, "get_source_section": get_source_section,
     "search_lotteries": search_lotteries, "get_lottery": get_lottery, "find_lottery": find_lottery,
     "refer_to_resource": refer_to_resource, "check_rent_rules": check_rent_rules,
+    "lookup_housing_rules": lookup_housing_rules,
 }
 
 

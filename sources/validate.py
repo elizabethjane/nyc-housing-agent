@@ -146,6 +146,81 @@ def fact_checks(facts: dict) -> list[tuple[str, str, str]]:
                    "hdc-asset-limits", r"within\s+one\s+hundred\s+\(100\)\s+miles"))
     checks.append(("retirement and college savings excluded", "hdc-asset-limits",
                    r"retirement\s+funds\s+and\s+college\s+savings\s+accounts\s+are\s+not\s+subject"))
+    hot = facts["housing_rules"]["hot_water"]
+    if (hot["minimum_fahrenheit"], hot["mixing_valve_minimum_fahrenheit"]) == (120, 110):
+        checks.append(("hot water 120°F", "nyc-hmc", r"one\s+hundred\s+twenty\s+degrees\s+Fahrenheit"))
+        checks.append(("mixing valve not below 110°F", "nyc-hmc", r"one\s+hundred\s+ten\s+degrees"))
+        checks.append(("hot water 6 a.m. to midnight", "nyc-hmc", r"six\s+a\.m\.\s+and\s+midnight"))
+    if hot["hpd_violation_above_fahrenheit"] == 130:
+        checks.append(("HPD hot-water violation above 130°F", "hpd-heat-hot-water",
+                       r"below\s+120\s+degrees.{0,80}above\s+130\s+degrees"))
+        checks.append(("HPD violation summary says 24 hours", "hpd-heat-hot-water",
+                       r"hot\s+water\s+24\s+hours\s+a\s+day"))
+    heat = facts["housing_rules"]["heat"]
+    if (heat["day_minimum_fahrenheit"], heat["night_minimum_fahrenheit"],
+            heat["day_when_outside_below_fahrenheit"]) == (68, 62, 55):
+        checks.append(("NYC daytime heat 68°F below 55°F outside", "nyc-hmc",
+                       r"sixty-eight\s+degrees\s+Fahrenheit\s+whenever\s+the\s+outside\s+temperature\s+falls\s+below\s+fifty-five"))
+        checks.append(("NYC nighttime heat 62°F", "nyc-hmc", r"at\s+least\s+sixty-two\s+degrees\s+Fahrenheit"))
+        checks.append(("heat season October 1 through May 31", "nyc-hmc",
+                       r"October\s+first\s+through\s+May\s+thirty-first"))
+    if (heat["state_floor_night_fahrenheit"], heat["state_floor_night_when_outside_below_fahrenheit"]) == (55, 40):
+        checks.append(("MDL nighttime floor 55°F below 40°F outside", "nys-mdw",
+                       r"at\s+least\s+fifty-five\s+degrees\s+Fahrenheit.{0,400}below\s+forty\s+degrees"))
+    checks.append(("MDL requires hot water at all hours for covered buildings", "nys-mdw",
+                   r"hot\s+and\s+cold\s+water\s+at\s+all\s+times\s+of\s+the\s+year,\s+during\s+all\s+hours"))
+    repairs = facts["housing_rules"]["repairs"]
+    if (repairs["non_hazardous_correction_days"], repairs["hazardous_correction_days"],
+            repairs["immediately_hazardous_correction_hours"]) == (90, 30, 24):
+        checks.append(("non-hazardous correction 90 days", "nyc-hmc",
+                       r"ninety\s+days\s+from\s+the\s+date\s+of\s+mailing.{0,40}non-hazardous"))
+        checks.append(("hazardous correction 30 days", "nyc-hmc",
+                       r"thirty\s+days\s+from\s+the\s+date\s+of\s+mailing.{0,40}hazardous"))
+        checks.append(("immediately hazardous correction 24 hours", "nyc-hmc",
+                       r"twenty-four\s+hours\s+in\s+the\s+case\s+of\s+immediately\s+hazardous"))
+    checks.append(("owner keeps the premises in good repair", "nyc-hmc",
+                   r"keep\s+the\s+premises\s+in\s+good\s+repair"))
+    checks.append(("mold work includes correcting a leak", "nyc-hmc", r"moisture\s+or\s+leak\s+conditions"))
+    mold = facts["housing_rules"]["mold_pests"]
+    if (mold["mold_non_hazardous_under_square_feet"], mold["mold_hazardous_through_square_feet"],
+            mold["immediately_hazardous_mold_or_pest_correction_days"]) == (10, 30, 21):
+        checks.append(("mold under 10 square feet is non-hazardous", "nyc-hmc",
+                       r"less\s+than\s+ten\s+square\s+feet"))
+        checks.append(("mold of 10 to 30 square feet is hazardous", "nyc-hmc",
+                       r"ten\s+square\s+feet\s+and\s+thirty\s+square\s+feet"))
+        checks.append(("immediately hazardous mold corrected in 21 days", "nyc-hmc",
+                       r"immediately\s+hazardous\s+violation.{0,240}twenty-one\s+days\s+after\s+service"))
+    if mold["building_apartments_minimum"] == 3:
+        checks.append(("Local Law 55 covers buildings of 3 or more apartments", "hpd-indoor-allergens",
+                       r"three\s+or\s+more\s+apartments"))
+    lead = facts["housing_rules"]["lead_paint"]
+    if (lead["applicable_age_under_years"], lead["resides_hours_per_week"]) == (6, 10):
+        checks.append(("child of applicable age is under six", "nyc-health-code-173",
+                       r"less\s+than\s+six\s+years\s+of\s+age"))
+        checks.append(("resides means 10 or more hours a week", "nyc-hmc",
+                       r"10\s+or\s+more\s+hours\s+per\s+week"))
+        checks.append(("HPD states under six and 10 hours", "hpd-lead",
+                       r"under\s+the\s+age\s+of\s+six\s+years\s+old\s+routinely\s+spending\s+10\s+or\s+more\s+hours"))
+    if lead["presumption_if_erected_before_year"] == 1960:
+        checks.append(("lead investigation in pre-1960 buildings", "nyc-hmc",
+                       r"erected\s+prior\s+to\s+January\s+first,\s+nineteen\s+hundred\s+sixty"))
+    if str(lead["child_in_occupancy_abatement_deadline"]) == "2027-07-01":
+        checks.append(("lead abatement deadline July 1, 2027", "nyc-hmc", r"July\s+1,\s+2027"))
+    household = facts["housing_rules"]["household"]
+    if household["separation_absence_months"] == 6:
+        checks.append(("separation needs one of the handbook proofs", "hpd-marketing-handbook",
+                       r"separation\s+agreement\s+filed\s+with\s+the\s+county\s+clerk"))
+        checks.append(("judgment of separation is a proof", "hpd-marketing-handbook",
+                       r"judgment\s+of\s+separation\s+granted\s+by\s+the\s+New\s+York\s+Supreme"))
+        checks.append(("filed summons, complaint, and affidavit of service", "hpd-marketing-handbook",
+                       r"Summons\s+and\s+Complaint\s+and\s+an\s+Affidavit\s+of\s+Service"))
+        checks.append(("six months' documented absence", "hpd-marketing-handbook", r"six\s+months"))
+        checks.append(("a self-statement alone is not enough", "hpd-marketing-handbook",
+                       r"self-statement\s+alone\s+is\s+not\s+sufficient"))
+    if household["minor_under_years"] == 18:
+        checks.append(("a minor is under 18", "hpd-marketing-handbook", r"under\s+the\s+age\s+of\s+18\s+years"))
+        checks.append(("adults' employment income is documented", "hpd-marketing-handbook",
+                       r"all\s+adult\s+household\s+members\s+reporting"))
     return checks
 
 

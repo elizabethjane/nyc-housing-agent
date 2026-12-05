@@ -294,6 +294,199 @@ lottery_assets:
     verified: 2026-11-10
 
 # ---------------------------------------------------------------------------
+# Landlord obligations and lottery household composition
+# ---------------------------------------------------------------------------
+# Numbers below were read off the saved sources on the verified date.
+# lookup_housing_rules returns this block. The agent states these figures
+# and the points, and cites the urls. It does not recall temperatures,
+# hours, ages, or household rules from memory.
+housing_rules:
+  not_legal_advice:
+    line: "This is general information, not legal advice."
+    source:
+      id: nyc-tenant-protection
+      section: "NYC tenant protection laws"
+      url: https://www.nyc.gov/content/tenantprotection/pages/tenant-protection-laws
+      verified: 2026-12-05
+
+  # Administrative Code §27-2031 sets the temperature and the 6 a.m.–midnight
+  # window. Multiple Dwelling Law §75 separately requires hot water at all
+  # hours for the buildings it covers, with no temperature. HPD's page says
+  # 365 days at 120°F and, in the violation summary, 24 hours a day.
+  hot_water:
+    minimum_fahrenheit: 120
+    mixing_valve_minimum_fahrenheit: 110
+    code_hours: "6 a.m. to midnight, every day"
+    hpd_violation_summary_hours: "24 hours a day, 365 days a year"
+    hpd_violation_below_fahrenheit: 120
+    hpd_violation_above_fahrenheit: 130
+    points:
+      - "NYC Housing Maintenance Code §27-2031: in a multiple dwelling or a tenant-occupied one- or two-family dwelling, every bath, shower, washbasin, and sink must be supplied with hot water at a constant minimum of 120°F between 6 a.m. and midnight. A bath or shower with a balanced-pressure, thermostatic, or combination mixing valve may discharge below 120°F, but not below 110°F."
+      - "Multiple Dwelling Law §75 requires hot and cold water at all hours of the year for a dwelling of three or more stories erected on or after April 18, 1929, and for any dwelling erected after January 1, 1951. It sets no temperature. It does not require hot water in a pre-April 18, 1929 dwelling if the owner shows hot water was not furnished or required before that date. Where both apply, state both."
+      - "HPD's heat and hot water page says hot water is required 365 days a year at 120°F. Its violation summary says 24 hours a day at 120°F, and that an inspector issues a violation, year-round, if the water is below 120°F after running a few minutes or above 130°F. Say that the code states the hours as 6 a.m. to midnight and that HPD's violation summary says 24 hours."
+      - "Real Property Law §235-b warrants that the premises and common areas are fit for habitation and that occupants will not be subjected to conditions dangerous, hazardous, or detrimental to life, health, or safety. A waiver is void. It does not set a hot-water temperature. A condition the tenant caused is not a breach."
+    citations:
+      - label: "NYC Housing Maintenance Code §27-2031"
+        url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=48
+        source: {id: nyc-hmc, section: "§ 27-2031 Supply of hot water", url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=48, verified: 2026-12-05}
+      - label: "Multiple Dwelling Law §75"
+        url: https://www.nysenate.gov/legislation/laws/MDW/75
+        source: {id: nys-mdw, section: "§ 75 Water supply", url: https://www.nysenate.gov/legislation/laws/MDW/75, verified: 2026-12-05}
+      - label: "HPD Heat and Hot Water"
+        url: https://www.nyc.gov/site/hpd/services-and-information/heat-and-hot-water-information.page
+        source: {id: hpd-heat-hot-water, section: "Heat and Hot Water", url: https://www.nyc.gov/site/hpd/services-and-information/heat-and-hot-water-information.page, verified: 2026-12-05}
+      - label: "Real Property Law §235-b"
+        url: https://www.nysenate.gov/legislation/laws/RPP/235-B
+        source: {id: nys-rpp-a7, section: "§ 235-b Warranty of habitability", url: https://www.nysenate.gov/legislation/laws/RPP/235-B, verified: 2026-12-05}
+
+  # NYC §27-2029 is stricter at night than Multiple Dwelling Law §79.
+  # Never report 55°F as the New York City nighttime indoor minimum.
+  heat:
+    season: "October 1 through May 31"
+    day_minimum_fahrenheit: 68
+    day_hours: "6 a.m. to 10 p.m."
+    day_when_outside_below_fahrenheit: 55
+    night_minimum_fahrenheit: 62
+    night_hours: "10 p.m. to 6 a.m."
+    night_depends_on_outside_temperature: false
+    state_floor_night_fahrenheit: 55
+    state_floor_night_when_outside_below_fahrenheit: 40
+    do_not:
+      - "Do not state 55°F as the temperature New York City requires at night. That is the Multiple Dwelling Law statewide floor, and only when it is below 40°F outside. In New York City the nighttime minimum is 62°F."
+    points:
+      - "Heat season is October 1 through May 31 (Housing Maintenance Code §27-2029 and HPD)."
+      - "From 6 a.m. to 10 p.m., when the outside temperature is below 55°F, every living space must be at least 68°F."
+      - "From 10 p.m. to 6 a.m., living space must be at least 62°F, whatever the outside temperature is. This is the New York City rule."
+      - "Multiple Dwelling Law §79 says heat must meet the local-law minimum. Its own floor is 68°F from 6 a.m. to 10 p.m. when it is below 55°F outside, and 55°F from 10 p.m. to 6 a.m. when it is below 40°F outside. In New York City, cite §27-2029's 62°F at night, and mention §79 only as the lower statewide floor that defers to local law."
+      - "HPD calls inadequate heat a Class C immediately hazardous violation that must be corrected immediately. §27-2115 gives 24 hours to correct an immediately hazardous violation."
+      - "§27-2028 requires heat from a central system in every multiple dwelling and every tenant-occupied one- or two-family dwelling, with a narrow exception for approved gas or electric heat in the individual unit."
+    citations:
+      - label: "NYC Housing Maintenance Code §27-2029"
+        url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=42
+        source: {id: nyc-hmc, section: "§ 27-2029 Minimum temperature to be maintained", url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=42, verified: 2026-12-05}
+      - label: "Multiple Dwelling Law §79"
+        url: https://www.nysenate.gov/legislation/laws/MDW/79
+        source: {id: nys-mdw, section: "§ 79 Heating", url: https://www.nysenate.gov/legislation/laws/MDW/79, verified: 2026-12-05}
+      - label: "HPD Heat and Hot Water"
+        url: https://www.nyc.gov/site/hpd/services-and-information/heat-and-hot-water-information.page
+        source: {id: hpd-heat-hot-water, section: "Heat season and violation class", url: https://www.nyc.gov/site/hpd/services-and-information/heat-and-hot-water-information.page, verified: 2026-12-05}
+      - label: "NYC Housing Maintenance Code §27-2115"
+        url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=160
+        source: {id: nyc-hmc, section: "§ 27-2115 correction times", url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=160, verified: 2026-12-05}
+
+  repairs:
+    non_hazardous_correction_days: 90
+    hazardous_correction_days: 30
+    immediately_hazardous_correction_hours: 24
+    points:
+      - "Housing Maintenance Code §27-2005: the owner of a multiple dwelling must keep the premises in good repair and is responsible for the code, except where the code places a duty on the tenant alone. The owner of a one- or two-family dwelling must keep it in good repair except as a written lease agrees otherwise, and except where the code places the duty on the tenant alone."
+      - "Multiple Dwelling Law §78: the owner must keep every multiple dwelling, its parts, and its lot in good repair. The tenant is also liable if the tenant, or a household member or guest, caused the violation by a willful act, assistance, or negligence."
+      - "Real Property Law §235-b warrants habitability, as described under hot water. A condition the tenant caused is not a breach. A waiver is void."
+      - "§27-2115 sets the correction date on the notice: 90 days from mailing for a non-hazardous violation, 30 days for a hazardous violation, and 24 hours for an immediately hazardous violation. Do not give one deadline for every leak; the deadline is the class of violation."
+      - "Where mold comes from moisture, §27-2017.9 requires the owner to investigate and correct the underlying defect, including a leak."
+    citations:
+      - label: "NYC Housing Maintenance Code §27-2005"
+        url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=15
+        source: {id: nyc-hmc, section: "§ 27-2005 Duties of owner", url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=15, verified: 2026-12-05}
+      - label: "Multiple Dwelling Law §78"
+        url: https://www.nysenate.gov/legislation/laws/MDW/78
+        source: {id: nys-mdw, section: "§ 78 Repairs", url: https://www.nysenate.gov/legislation/laws/MDW/78, verified: 2026-12-05}
+      - label: "Real Property Law §235-b"
+        url: https://www.nysenate.gov/legislation/laws/RPP/235-B
+        source: {id: nys-rpp-a7, section: "§ 235-b Warranty of habitability", url: https://www.nysenate.gov/legislation/laws/RPP/235-B, verified: 2026-12-05}
+      - label: "NYC Housing Maintenance Code §27-2115"
+        url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=160
+        source: {id: nyc-hmc, section: "§ 27-2115 correction times", url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=160, verified: 2026-12-05}
+      - label: "NYC Housing Maintenance Code §27-2017.9"
+        url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=31
+        source: {id: nyc-hmc, section: "§ 27-2017.9 Work practices", url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=31, verified: 2026-12-05}
+
+  mold_pests:
+    mold_non_hazardous_under_square_feet: 10
+    mold_hazardous_through_square_feet: 30
+    immediately_hazardous_mold_or_pest_correction_days: 21
+    building_apartments_minimum: 3
+    points:
+      - "Local Law 55 of 2018, as HPD states it: the owner of a building with three or more apartments must keep apartments free of mold and pests, including the conditions that cause them, inspect at least once a year for mice, cockroaches, rats, and mold, and respond to complaints."
+      - "§27-2017.1 declares an indoor allergen hazard dangerous to health. The owner must keep the premises free of pests and indoor allergen hazards and of conditions conducive to them, prevent foreseeable ones, and remediate them and any underlying defect."
+      - "Visible mold in a room of a dwelling unit in a multiple dwelling is a violation except mold on tile or grout (§27-2017.3). Less than 10 square feet in the room is non-hazardous, corrected on the §27-2115 schedule (90 days). Between 10 and 30 square feet is hazardous (30 days). 30 square feet or more in the room is immediately hazardous and must be corrected within 21 days after the notice is served, which is longer than the usual 24 hours. A smaller condition can be raised a class if an earlier violation was not corrected or was falsely certified."
+      - "Cockroaches, mice, or rats in any room or common area are an immediately hazardous violation to be corrected within 21 days after the notice is served (§27-2017.4)."
+      - "Multiple Dwelling Law §80: the owner must keep the multiple dwelling and its lot clean and free from vermin, dirt, filth, or garbage dangerous to life or health."
+      - "HPD tells a tenant who sees a leak, mold, or pests to notify the landlord. The owner is the one who must correct it."
+    citations:
+      - label: "HPD Indoor Allergen Hazards"
+        url: https://www.nyc.gov/site/hpd/services-and-information/indoor-allergen-hazards-mold-and-pests.page
+        source: {id: hpd-indoor-allergens, section: "Indoor Allergen Hazards Law", url: https://www.nyc.gov/site/hpd/services-and-information/indoor-allergen-hazards-mold-and-pests.page, verified: 2026-12-05}
+      - label: "NYC Housing Maintenance Code §27-2017.3"
+        url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=26
+        source: {id: nyc-hmc, section: "§ 27-2017.3 Violation for visible mold", url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=26, verified: 2026-12-05}
+      - label: "NYC Housing Maintenance Code §27-2017.4"
+        url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=28
+        source: {id: nyc-hmc, section: "§ 27-2017.4 Violation for pests", url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=28, verified: 2026-12-05}
+      - label: "Multiple Dwelling Law §80"
+        url: https://www.nysenate.gov/legislation/laws/MDW/80
+        source: {id: nys-mdw, section: "§ 80 Cleanliness", url: https://www.nysenate.gov/legislation/laws/MDW/80, verified: 2026-12-05}
+
+  lead_paint:
+    applicable_age_under_years: 6
+    resides_hours_per_week: 10
+    presumption_if_erected_before_year: 1960
+    knowledge_band_from_year: 1960
+    knowledge_band_before_year: 1978
+    child_in_occupancy_abatement_deadline: 2027-07-01
+    points:
+      - "Health Code §173.14 defines 'child of applicable age,' for the lead article of the Housing Maintenance Code, as a child less than six years of age. §27-2056.2 defines 'resides' as routinely spending 10 or more hours per week in the dwelling unit. HPD states the same test: under six, and 10 or more hours a week."
+      - "§27-2056.4: in a multiple dwelling erected before January 1, 1960 where such a child resides, and in one erected on or after January 1, 1960 and before January 1, 1978 where such a child resides and the owner has actual knowledge of lead-based paint, the owner must investigate at least once a year for peeling paint, chewable surfaces, deteriorated subsurfaces, friction surfaces, and impact surfaces, in the unit and in common areas, and also when a complaint is made or a hazard is reasonably foreseeable. HPD describes the same buildings: before 1960, or January 1, 1960 through January 1, 1978 if the owner knows there is lead-based paint."
+      - "§27-2056.3: the owner must prevent a reasonably foreseeable lead-based paint hazard and remediate it and any underlying defect. §27-2056.5 presumes that paint in a pre-1960 unit where a child of applicable age resides is lead-based. §27-2056.6: peeling lead-based paint, or lead-based paint on a deteriorated subsurface, where such a child resides is a class C immediately hazardous violation."
+      - "§27-2056.8, for a pre-1960 multiple dwelling: upon the earlier of turnover, July 1, 2027 where a child of applicable age resides as of January 1, 2025, or within 3 years after such a child begins to reside in an occupied unit, the owner must remediate lead hazards and underlying defects, make bare floors, window sills, and window wells smooth and cleanable, and remove or permanently cover lead-based paint on door and window friction surfaces (or install replacement window channels or slides)."
+    citations:
+      - label: "NYC Health Code §173.14"
+        url: https://www.nyc.gov/assets/doh/downloads/pdf/about/healthcode/health-code-article173.pdf#page=9
+        source: {id: nyc-health-code-173, section: "§ 173.14 child of applicable age", url: https://www.nyc.gov/assets/doh/downloads/pdf/about/healthcode/health-code-article173.pdf#page=9, verified: 2026-12-05}
+      - label: "NYC Housing Maintenance Code §27-2056.4"
+        url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=76
+        source: {id: nyc-hmc, section: "§ 27-2056.4 investigation", url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=76, verified: 2026-12-05}
+      - label: "NYC Housing Maintenance Code §27-2056.8"
+        url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=82
+        source: {id: nyc-hmc, section: "§ 27-2056.8 turnover and child-occupancy abatement", url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf#page=82, verified: 2026-12-05}
+      - label: "HPD Lead-Based Paint"
+        url: https://www.nyc.gov/site/hpd/services-and-information/lead-based-paint.page
+        source: {id: hpd-lead, section: "Does Local Law 1 apply", url: https://www.nyc.gov/site/hpd/services-and-information/lead-based-paint.page, verified: 2026-12-05}
+
+  # HPD/HDC Marketing Handbook, revised April 2026, sections 5-2, 5-3, and 5-4.
+  household:
+    minor_under_years: 18
+    separation_absence_months: 6
+    ask_before_deciding:
+      - "Whether a spouse or partner will live in the apartment. If they will, they are part of the household and their income counts. Do not treat the user as a one-person household."
+      - "If the user says they are separated or that a divorce is in progress, which of the four proofs they have, if any. Being separated, or a divorce that is not yet final, is not itself one of the proofs."
+      - "For a roommate, whether that person will live in the apartment and whether they are immediate family or share a lease, utility account, or expenses."
+      - "For a child, whether the child will be part of the household and which of the four dependent documents the parent has. The handbook states no percent-of-time or 50% custody test. Do not invent one."
+    separation_proofs:
+      - "A duly executed and acknowledged separation agreement filed with the county clerk where either spouse lives."
+      - "A judgment of separation granted by the New York Supreme Court."
+      - "Proof of a divorce filing showing that a summons and complaint and an affidavit of service have been filed. A divorce that is not final can meet this proof. Saying a divorce has been started does not, until those papers are filed."
+      - "Tax returns or other government documentation that one partner has been absent from the household for at least six months before the eligibility appointment, plus a self-statement that they are separated and do not intend to reunite."
+    points:
+      - "Marketing Handbook section 5-2, revised April 2026: a household at admission is one person, or two or more people who are immediate family, or extended family who need to live together for finances, childcare, eldercare, medical care, or another family circumstance (with self-certifications), or who are financially interdependent. Financial interdependence can be shown by a current lease or utility records with a shared address, or by records of shared assets or expenses."
+      - "Immediate family includes a spouse or domestic partner, and a child or dependent. A minor is under 18. A dependent minor is one shown by (i) a court order or other binding document of guardianship or custody, (ii) school records naming the adult as legal guardian, (iii) written verification from a government agency, or a social-service provider under contract to one, of placement in the adult's care, or (iv) a federal or state tax return claiming the minor as a dependent."
+      - "If the applicant says they and a spouse or significant other are separated, and there is otherwise evidence of interdependence, the marketing agent must require proof of a legal or legitimate separation. A self-statement alone is not enough, except together with the six-month government documentation in the fourth proof, or in the domestic-violence process."
+      - "If legal proof is not available, the applicant must explain why and provide documentation of the separation. The marketing agent's review decides. Do not say the person is eligible for a lottery."
+      - "Section 5-4: income eligibility follows the federal Section 8 method in 24 CFR Part 5 and HUD Handbook 4350.3 Chapter 5, except where the handbook adds a rule. Use current circumstances, projected forward. Employment income is gross, before deductions. Self-employment income is the exception and is net. Every adult household member who reports employment income has to document it, so a roommate who is part of the household has their employment income counted."
+      - "Child support or alimony counts as the amounts actually received, not the amount a court order awards but that is not being paid."
+      - "The handbook's minimum-income list says not to include earned income of students under 18. It does not state a 50% or hours-per-week test for counting a child in the household. Do not apply the lead-paint '10 hours a week' test to lottery household membership."
+    citations:
+      - label: "HPD/HDC Marketing Handbook, sections 5-2 and 5-3"
+        url: https://www.nyc.gov/assets/hpd/downloads/pdfs/services/marketing-handbook.pdf#page=40
+        source: {id: hpd-marketing-handbook, section: "Sections 5-2 and 5-3", url: https://www.nyc.gov/assets/hpd/downloads/pdfs/services/marketing-handbook.pdf#page=40, verified: 2026-12-05}
+      - label: "HPD/HDC Marketing Handbook, section 5-4"
+        url: https://www.nyc.gov/assets/hpd/downloads/pdfs/services/marketing-handbook.pdf#page=44
+        source: {id: hpd-marketing-handbook, section: "Section 5-4 Income eligibility", url: https://www.nyc.gov/assets/hpd/downloads/pdfs/services/marketing-handbook.pdf#page=44, verified: 2026-12-05}
+      - label: "HPD/HDC Marketing Handbook, child support and alimony"
+        url: https://www.nyc.gov/assets/hpd/downloads/pdfs/services/marketing-handbook.pdf#page=52
+        source: {id: hpd-marketing-handbook, section: "Section 5-4 child support and alimony", url: https://www.nyc.gov/assets/hpd/downloads/pdfs/services/marketing-handbook.pdf#page=52, verified: 2026-12-05}
+
+# ---------------------------------------------------------------------------
 # Lottery data (SPEC.md GROUND-3, GROUND-6, GROUND-7, OPEN-1)
 # ---------------------------------------------------------------------------
 lottery_sync:

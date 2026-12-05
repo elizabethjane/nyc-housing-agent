@@ -74,7 +74,7 @@ without the agent's text or thinking between them.
 | Path | What it is |
 | --- | --- |
 | `agent/agent.py` | System prompt and the turn loop (Anthropic SDK, Claude Opus 5.5). |
-| `agent/tools.py` | The seven read-only tools and their definitions. |
+| `agent/tools.py` | The read-only tools and their definitions, including `lookup_housing_rules` for habitability and lottery household composition. |
 | `agent/eligibility.py`, `agent/rent_rules.py` | Open-lottery rule, eligibility, and rent limits, decided in code. |
 | `agent/guards.py`, `agent/limits.py`, `agent/killswitch.py` | Link allowlist, injection check, redaction; usage limits and the $5/day cap; kill switch. |
 | `agent/sources.py`, `agent/db.py`, `agent/trace.py` | Source search, the SQLite database, local traces (30-day retention). |

@@ -141,3 +141,96 @@ sources:
     title: "NYS Attorney General: Rent Security Complaint Form"
     url: https://formsnym.ag.ny.gov/OAGOnlineSubmissionForm/faces/OAGRSHome
     kind: link
+
+  # --- Habitability: heat, hot water, repairs, lead, mold, pests ----------
+  # The Housing Maintenance Code PDF is the Department of Buildings copy of
+  # Administrative Code Title 27, Chapter 2. Sections are cited by PDF page.
+  - id: nyc-hmc
+    title: "NYC Housing Maintenance Code (Administrative Code Title 27, Chapter 2)"
+    url: https://www.nyc.gov/assets/buildings/pdf/HousingMaintenanceCode.pdf
+    kind: snapshot
+    fetch:
+      method: pdf_statute_sections
+      keep:
+        - {id: "27-2005"}
+        - {id: "27-2017"}
+        - {id: "27-2017.1"}
+        - {id: "27-2017.2"}
+        - {id: "27-2017.3"}
+        - {id: "27-2017.4"}
+        - {id: "27-2017.9"}
+        - {id: "27-2028"}
+        - {id: "27-2029"}
+        - {id: "27-2031"}
+        - {id: "27-2056.2"}
+        - {id: "27-2056.3"}
+        - {id: "27-2056.4"}
+        - {id: "27-2056.5"}
+        - {id: "27-2056.6"}
+        - {id: "27-2056.8"}
+        # The penalty section runs for many pages. Keep through the correction deadlines.
+        - {id: "27-2115", end_after: "twenty-four hours in the case of immediately hazardous"}
+
+  - id: nyc-health-code-173
+    title: "NYC Health Code Article 173 (lead-based paint)"
+    url: https://www.nyc.gov/assets/doh/downloads/pdf/about/healthcode/health-code-article173.pdf
+    kind: snapshot
+    # § 173.14 defines "child of applicable age" for the Housing Maintenance Code lead article.
+    fetch:
+      method: pdf_page_ranges
+      ranges:
+        - pages: [9, 9]
+          section_id: section-173-14-definitions
+          title: "§ 173.14 definitions, including child of applicable age"
+
+  - id: hpd-heat-hot-water
+    title: "NYC HPD: Heat and Hot Water"
+    url: https://www.nyc.gov/site/hpd/services-and-information/heat-and-hot-water-information.page
+    kind: snapshot
+    fetch: {method: html_page}
+
+  - id: hpd-lead
+    title: "NYC HPD: Lead-Based Paint"
+    url: https://www.nyc.gov/site/hpd/services-and-information/lead-based-paint.page
+    kind: snapshot
+    fetch: {method: html_page}
+
+  - id: hpd-indoor-allergens
+    title: "NYC HPD: Indoor Allergen Hazards (Mold and Pests)"
+    url: https://www.nyc.gov/site/hpd/services-and-information/indoor-allergen-hazards-mold-and-pests.page
+    kind: snapshot
+    fetch: {method: html_page}
+
+  - id: hpd-marketing-handbook
+    title: "HPD/HDC Marketing Handbook (revised April 2026)"
+    url: https://www.nyc.gov/assets/hpd/downloads/pdfs/services/marketing-handbook.pdf
+    kind: snapshot
+    # Household membership, separation, and whose income counts. Asset limits
+    # stay in hdc-asset-limits; those pages are not copied here.
+    fetch:
+      method: pdf_page_ranges
+      ranges:
+        - pages: [40, 43]
+          section_id: household-and-separation
+          title: "Sections 5-2 and 5-3: who is in the household, and proof of separation"
+        - pages: [44, 46]
+          section_id: income-eligibility
+          title: "Section 5-4: whose income counts"
+        - pages: [52, 52]
+          section_id: child-support-and-alimony
+          title: "Section 5-4: child support and alimony"
+
+  # Selected sections. The HTML law pages block this network; the Senate PDF
+  # for each section is the same text, cited at the public law-page URL.
+  - id: nys-mdw
+    title: "New York Multiple Dwelling Law (selected sections)"
+    url: https://www.nysenate.gov/legislation/laws/MDW
+    kind: snapshot
+    fetch:
+      method: nysenate_pdf
+      law: MDW
+      sections:
+        - {id: "75", title: "Water supply"}
+        - {id: "78", title: "Repairs"}
+        - {id: "79", title: "Heating"}
+        - {id: "80", title: "Cleanliness"}

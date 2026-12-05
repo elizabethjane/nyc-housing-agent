@@ -1,5 +1,6 @@
 """Offline tests of the agent's tools, rules, guards, and limits. No model calls."""
 
+import json
 from datetime import date
 
 import pytest
@@ -102,6 +103,43 @@ def test_good_cause_standard_and_luxury_limits():
 
 
 # --- Sources ---------------------------------------------------------------------
+
+
+def test_hot_water_rules_come_from_the_code_and_name_the_hpd_difference():
+    result = tools.lookup_housing_rules("hot_water")
+    json.dumps(result)  # dates from facts.yaml must already be strings
+    assert result["ok"]
+    assert result["minimum_fahrenheit"] == 120
+    assert result["mixing_valve_minimum_fahrenheit"] == 110
+    assert "6 a.m. to midnight" in result["code_hours"]
+    assert "24 hours" in result["hpd_violation_summary_hours"]
+    assert any("27-2031" in c["url"] or "HousingMaintenanceCode.pdf" in c["url"] for c in result["citations"])
+    assert "not legal advice" in result["not_legal_advice"]["line"]
+
+
+def test_heat_rules_use_the_city_night_temperature():
+    result = tools.lookup_housing_rules("heat")
+    assert result["night_minimum_fahrenheit"] == 62
+    assert result["state_floor_night_fahrenheit"] == 55
+    assert any("55" in item and "night" in item.lower() for item in result["do_not"])
+
+
+def test_household_rules_require_a_documented_separation():
+    result = tools.lookup_housing_rules("household")
+    proofs = " ".join(result["separation_proofs"]).lower()
+    assert "separation agreement" in proofs
+    assert "judgment of separation" in proofs
+    assert "affidavit of service" in proofs
+    assert "six months" in proofs
+    assert result["ask_before_deciding"]
+    assert tools.lookup_housing_rules("not_a_topic")["error"] == "invalid_argument"
+
+
+def test_source_search_finds_hot_water_and_household_rules():
+    hot = tools.search_sources("landlord must supply hot water 120 degrees")["results"]
+    assert any(h["source_id"] == "nyc-hmc" and "2031" in h["section_id"] for h in hot)
+    home = tools.search_sources("separated spouse proof of legal separation housing lottery household")["results"]
+    assert any(h["source_id"] == "hpd-marketing-handbook" for h in home)
 
 
 def test_source_search_finds_the_deposit_cap():
