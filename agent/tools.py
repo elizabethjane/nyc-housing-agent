@@ -185,6 +185,10 @@ def lookup_housing_rules(topic: str) -> dict:
             "not_legal_advice": {"line": notice["line"], "url": notice["source"]["url"]},
             "instruction": ("Answer from these points and cite each url you rely on. "
                             "Use only these urls, not other links that appear inside a saved page. "
+                            "Name the jurisdiction on each figure you state. "
+                            "If discrepancies is present, report every one: state the figure whose "
+                            "governs_in_nyc is true and the other figure, and say the sources differ. "
+                            "If do_not_apply is present, do not apply those tests. "
                             "If ask_before_deciding is present and the user has not settled those facts, "
                             "state each case in a sentence and ask which one applies. Do not pick a "
                             "household size, and do not call search_lotteries, until then. "

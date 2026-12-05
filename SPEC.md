@@ -253,9 +253,11 @@ as a floor that defers to local law. It does not give Multiple Dwelling Law
 §79's 55°F nighttime floor as the New York City requirement. For hot water it
 states both §27-2031 (120°F from 6 a.m. to midnight, with the mixing-valve
 floor) and what HPD's page says, including the 24-hour wording in HPD's
-violation summary. A repair deadline follows the violation class in §27-2115,
-and the mold and pest classes in §27-2017.3 and §27-2017.4, rather than one
-time for every condition.
+violation summary. Those figures, which source each one comes from, and which
+one governs in New York City are returned by `lookup_housing_rules`. The
+system prompt does not repeat them. A repair deadline follows the violation
+class in §27-2115, and the mold and pest classes in §27-2017.3 and §27-2017.4,
+rather than one time for every condition.
 
 **HOUSE-1.** Who counts in a lottery household, and whose income counts, comes
 from the HPD/HDC Marketing Handbook (revised April 2026), sections 5-2, 5-3,

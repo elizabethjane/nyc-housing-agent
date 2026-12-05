@@ -320,6 +320,44 @@ housing_rules:
     hpd_violation_summary_hours: "24 hours a day, 365 days a year"
     hpd_violation_below_fahrenheit: 120
     hpd_violation_above_fahrenheit: 130
+    # Each figure is labeled by the source that states it. governs_in_nyc is the
+    # rule to apply in the five boroughs. discrepancies tells the agent to report
+    # both sides instead of dropping one. sources/validate.py checks the values.
+    figures:
+      - id: code_temperature
+        jurisdiction: NYC Housing Maintenance Code
+        source_id: nyc-hmc
+        governs_in_nyc: true
+        value: 120
+        unit: degrees Fahrenheit
+      - id: mixing_valve_floor
+        jurisdiction: NYC Housing Maintenance Code
+        source_id: nyc-hmc
+        governs_in_nyc: true
+        value: 110
+        unit: degrees Fahrenheit
+      - id: code_hours
+        jurisdiction: NYC Housing Maintenance Code
+        source_id: nyc-hmc
+        governs_in_nyc: true
+        value: "6 a.m. to midnight, every day"
+      - id: hpd_hours
+        jurisdiction: NYC HPD guidance
+        source_id: hpd-heat-hot-water
+        governs_in_nyc: false
+        value: "24 hours a day, 365 days a year"
+      - id: hpd_violation_above
+        jurisdiction: NYC HPD guidance
+        source_id: hpd-heat-hot-water
+        governs_in_nyc: false
+        value: 130
+        unit: degrees Fahrenheit
+    discrepancies:
+      - id: hot_water_hours
+        subject: hours hot water must be supplied
+        governing_figure: code_hours
+        other_figure: hpd_hours
+        say: "State both. In New York City the Housing Maintenance Code states the legal hours. HPD's violation summary states a different window."
     points:
       - "NYC Housing Maintenance Code §27-2031: in a multiple dwelling or a tenant-occupied one- or two-family dwelling, every bath, shower, washbasin, and sink must be supplied with hot water at a constant minimum of 120°F between 6 a.m. and midnight. A bath or shower with a balanced-pressure, thermostatic, or combination mixing valve may discharge below 120°F, but not below 110°F."
       - "Multiple Dwelling Law §75 requires hot and cold water at all hours of the year for a dwelling of three or more stories erected on or after April 18, 1929, and for any dwelling erected after January 1, 1951. It sets no temperature. It does not require hot water in a pre-April 18, 1929 dwelling if the owner shows hot water was not furnished or required before that date. Where both apply, state both."
@@ -351,6 +389,46 @@ housing_rules:
     night_depends_on_outside_temperature: false
     state_floor_night_fahrenheit: 55
     state_floor_night_when_outside_below_fahrenheit: 40
+    figures:
+      - id: nyc_day_temperature
+        jurisdiction: NYC Housing Maintenance Code
+        source_id: nyc-hmc
+        governs_in_nyc: true
+        value: 68
+        unit: degrees Fahrenheit
+        when: "6 a.m. to 10 p.m., when the outside temperature is below 55°F"
+      - id: nyc_day_outdoor
+        jurisdiction: NYC Housing Maintenance Code
+        source_id: nyc-hmc
+        governs_in_nyc: true
+        value: 55
+        unit: degrees Fahrenheit
+      - id: nyc_night_temperature
+        jurisdiction: NYC Housing Maintenance Code
+        source_id: nyc-hmc
+        governs_in_nyc: true
+        value: 62
+        unit: degrees Fahrenheit
+        when: "10 p.m. to 6 a.m., with no outdoor-temperature condition"
+      - id: mdl_night_floor
+        jurisdiction: New York Multiple Dwelling Law
+        source_id: nys-mdw
+        governs_in_nyc: false
+        value: 55
+        unit: degrees Fahrenheit
+        when: "10 p.m. to 6 a.m., and only when the outside temperature is below 40°F"
+      - id: mdl_night_outdoor
+        jurisdiction: New York Multiple Dwelling Law
+        source_id: nys-mdw
+        governs_in_nyc: false
+        value: 40
+        unit: degrees Fahrenheit
+    discrepancies:
+      - id: night_heat
+        subject: minimum indoor temperature at night during heat season
+        governing_figure: nyc_night_temperature
+        other_figure: mdl_night_floor
+        say: "State both. In New York City the Housing Maintenance Code governs. Multiple Dwelling Law §79 is a lower statewide floor and says the local-law minimum controls. Do not give the statewide floor as the New York City nighttime requirement."
     do_not:
       - "Do not state 55°F as the temperature New York City requires at night. That is the Multiple Dwelling Law statewide floor, and only when it is below 40°F outside. In New York City the nighttime minimum is 62°F."
     points:
@@ -462,6 +540,18 @@ housing_rules:
       - "If the user says they are separated or that a divorce is in progress, which of the four proofs they have, if any. Being separated, or a divorce that is not yet final, is not itself one of the proofs."
       - "For a roommate, whether that person will live in the apartment and whether they are immediate family or share a lease, utility account, or expenses."
       - "For a child, whether the child will be part of the household and which of the four dependent documents the parent has. The handbook states no percent-of-time or 50% custody test. Do not invent one."
+    # Tests the handbook does not state. The prompt must not invent them either.
+    do_not_apply:
+      - id: percent_of_time_custody
+        jurisdiction: HPD/HDC Marketing Handbook
+        source_id: hpd-marketing-handbook
+        claim: "A percent-of-time test, including a 50% test, for counting a child in the household."
+        reason: "The handbook defines a dependent by court, school, agency, or tax documents. It states no percent-of-time test."
+      - id: lead_residency_hours
+        jurisdiction: HPD/HDC Marketing Handbook
+        source_id: hpd-marketing-handbook
+        claim: "The lead-paint hours-per-week residency test, as a test of who counts in a lottery household."
+        reason: "That hours test is in the Housing Maintenance Code lead article. The handbook does not use it for household membership."
     separation_proofs:
       - "A duly executed and acknowledged separation agreement filed with the county clerk where either spouse lives."
       - "A judgment of separation granted by the New York Supreme Court."

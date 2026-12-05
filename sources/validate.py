@@ -224,6 +224,68 @@ def fact_checks(facts: dict) -> list[tuple[str, str, str]]:
     return checks
 
 
+# Flat fields that sources.validate already checks, and the labeled figure that
+# must carry the same value. (topic, figure id, flat field, source id, governs in NYC)
+LABELED_FIGURES = (
+    ("hot_water", "code_temperature", "minimum_fahrenheit", "nyc-hmc", True),
+    ("hot_water", "mixing_valve_floor", "mixing_valve_minimum_fahrenheit", "nyc-hmc", True),
+    ("hot_water", "code_hours", "code_hours", "nyc-hmc", True),
+    ("hot_water", "hpd_hours", "hpd_violation_summary_hours", "hpd-heat-hot-water", False),
+    ("hot_water", "hpd_violation_above", "hpd_violation_above_fahrenheit", "hpd-heat-hot-water", False),
+    ("heat", "nyc_day_temperature", "day_minimum_fahrenheit", "nyc-hmc", True),
+    ("heat", "nyc_day_outdoor", "day_when_outside_below_fahrenheit", "nyc-hmc", True),
+    ("heat", "nyc_night_temperature", "night_minimum_fahrenheit", "nyc-hmc", True),
+    ("heat", "mdl_night_floor", "state_floor_night_fahrenheit", "nys-mdw", False),
+    ("heat", "mdl_night_outdoor", "state_floor_night_when_outside_below_fahrenheit", "nys-mdw", False),
+)
+
+
+def housing_label_errors(facts: dict) -> list[str]:
+    """The prompt does not carry these figures. The labeled copies must match the checked fields,
+    name a real source, and mark exactly one side of each discrepancy as governing in NYC."""
+    errors = []
+    rules = facts["housing_rules"]
+    for topic, fid, field, source_id, governs in LABELED_FIGURES:
+        block = rules[topic]
+        figures = {f["id"]: f for f in block.get("figures", [])}
+        fig = figures.get(fid)
+        if fig is None:
+            errors.append(f"housing_rules.{topic} has no figure {fid}")
+            continue
+        if fig.get("value") != block.get(field):
+            errors.append(f"housing_rules.{topic} figure {fid} is {fig.get('value')!r}, not the checked field {field}")
+        if fig.get("source_id") != source_id:
+            errors.append(f"housing_rules.{topic} figure {fid} cites {fig.get('source_id')}, not {source_id}")
+        if fig.get("governs_in_nyc") is not governs:
+            errors.append(f"housing_rules.{topic} figure {fid} governs_in_nyc is {fig.get('governs_in_nyc')}")
+        if not fig.get("jurisdiction"):
+            errors.append(f"housing_rules.{topic} figure {fid} has no jurisdiction")
+    for topic in ("hot_water", "heat"):
+        figures = {f["id"]: f for f in rules[topic].get("figures", [])}
+        for disc in rules[topic].get("discrepancies", []):
+            gov = figures.get(disc.get("governing_figure"))
+            other = figures.get(disc.get("other_figure"))
+            label = f"housing_rules.{topic} discrepancy {disc.get('id')}"
+            if gov is None or other is None:
+                errors.append(f"{label} names a figure that is not defined")
+                continue
+            if not gov.get("governs_in_nyc") or other.get("governs_in_nyc"):
+                errors.append(f"{label} must mark only the governing figure as governs_in_nyc")
+            if not disc.get("say"):
+                errors.append(f"{label} has no say text")
+    handbook = section_text("hpd-marketing-handbook")
+    for rule in rules["household"].get("do_not_apply", []):
+        if rule.get("source_id") != "hpd-marketing-handbook":
+            errors.append(f"do_not_apply {rule.get('id')} is not tied to the Marketing Handbook")
+        if not rule.get("claim") or not rule.get("reason"):
+            errors.append(f"do_not_apply {rule.get('id')} needs a claim and a reason")
+    if re.search(r"50\s*%|percent of the time|half the time", handbook, re.I):
+        errors.append("Marketing Handbook snapshot states a percent-of-time custody test; update do_not_apply")
+    if re.search(r"10\s+or\s+more\s+hours\s+per\s+week", handbook, re.I):
+        errors.append("Marketing Handbook snapshot uses the lead-paint hours test; update do_not_apply")
+    return errors
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--allow-missing", action="store_true",
@@ -283,6 +345,10 @@ def main(argv: list[str] | None = None) -> int:
             text = body.split("\n", 3)[3].rstrip("\n") if body.count("\n") >= 3 else ""
             if hashlib.sha256(text.encode()).hexdigest() != front["sha256"]:
                 errors.append(f"{f.name}: body does not match sha256 (edited by hand?)")
+
+    # 4b. Labeled housing figures match the checked fields and mark who governs.
+    for message in housing_label_errors(facts):
+        errors.append(message)
 
     # 5. Numbers in facts.yaml appear in their sources.
     checked = 0
